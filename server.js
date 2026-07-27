@@ -85,15 +85,58 @@ function guessSportFromDescription(desc) {
 const sportLabelCache = new Map(); // Wikidata Q-id -> readable sport name
 const countryCodeCache = new Map(); // Wikidata Q-id (country) -> 3-letter code or null
 
-async function fetchJSON(url, retries = 1) {
+// Wikimedia asks every API client to identify itself with a descriptive
+// User-Agent (https://meta.wikimedia.org/wiki/User-Agent_policy) and is
+// much quicker to rate-limit (429) traffic that doesn't. Cloud hosts like
+// Railway share outbound IPs with lots of other traffic, so this matters
+// more here than it would running locally.
+const WIKIDATA_USER_AGENT = 'AthleteQuizServer/1.0 (https://github.com/tomasmarekcz/athletes-quiz-3000)';
+
+// Multiple people submitting names at once each fan out into several
+// sequential Wikidata calls (search, entities, sport label, country code).
+// Running all of those fully in parallel is what was tripping Wikidata's
+// rate limiter under load, so outbound requests are serialized through a
+// small queue instead of firing however many arrive at once.
+const WIKIDATA_MAX_CONCURRENT = 3;
+let wikidataActive = 0;
+const wikidataQueue = [];
+
+function runWikidataQueue() {
+  if (wikidataActive >= WIKIDATA_MAX_CONCURRENT || !wikidataQueue.length) return;
+  const { task, resolve, reject } = wikidataQueue.shift();
+  wikidataActive++;
+  task().then(resolve, reject).finally(() => {
+    wikidataActive--;
+    runWikidataQueue();
+  });
+}
+
+function queueWikidata(task) {
+  return new Promise((resolve, reject) => {
+    wikidataQueue.push({ task, resolve, reject });
+    runWikidataQueue();
+  });
+}
+
+async function fetchJSON(url, retries = 2) {
+  return queueWikidata(() => fetchJSONAttempt(url, retries));
+}
+
+async function fetchJSONAttempt(url, retries) {
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { headers: { 'User-Agent': WIKIDATA_USER_AGENT } });
+    if (res.status === 429 || res.status === 503) {
+      const retryAfter = Number(res.headers.get('retry-after')) || 1;
+      if (retries <= 0) throw new Error('Wikidata request failed: ' + res.status);
+      await new Promise((r) => setTimeout(r, retryAfter * 1000));
+      return fetchJSONAttempt(url, retries - 1);
+    }
     if (!res.ok) throw new Error('Wikidata request failed: ' + res.status);
     return await res.json();
   } catch (err) {
     if (retries <= 0) throw err;
     await new Promise((r) => setTimeout(r, 300));
-    return fetchJSON(url, retries - 1);
+    return fetchJSONAttempt(url, retries - 1);
   }
 }
 
