@@ -1,0 +1,19 @@
+{
+  "name": "athlete-quiz-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared live scoreboard for the 3000-athletes naming quiz. Verifies names against Wikidata, groups by sport, syncs all connected browsers in real time.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "pg": "^8.22.0",
+    "ws": "^8.17.0"
+  }
+}

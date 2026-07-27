@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3000 Athletes — Scoreboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0f2e23;
+    --panel: #163a2c;
+    --panel-2: #1b4433;
+    --chalk: #f1ede4;
+    --chalk-dim: #b9c9bf;
+    --amber: #e8a93a;
+    --amber-dim: #a9822f;
+    --miss: #c1443a;
+    --hit: #4fb68b;
+    --line: rgba(241,237,228,0.12);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 700px at 50% -10%, #133527 0%, var(--bg) 55%, #081a14 100%);
+    color: var(--chalk);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 28px 16px 60px;
+  }
+  .wrap{ max-width: 880px; margin: 0 auto; }
+
+  .top-row{ display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:6px; }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.18em;
+    text-transform: uppercase; color: var(--amber); text-align:center;
+  }
+  .conn-dot{ width:7px; height:7px; border-radius:50%; background: var(--miss); transition: background 0.2s; }
+  .conn-dot.live{ background: var(--hit); box-shadow: 0 0 8px rgba(79,182,139,0.7); }
+
+  h1{
+    font-family:'Oswald', sans-serif; font-weight: 600; font-size: clamp(26px, 5vw, 40px);
+    text-align:center; letter-spacing: 0.01em; margin: 0 0 22px; color: var(--chalk);
+  }
+  h1 span{ color: var(--amber); }
+
+  .board{
+    background: linear-gradient(180deg, var(--panel-2), var(--panel));
+    border: 1px solid var(--line); border-radius: 14px; padding: 22px 20px 18px; position: relative;
+    box-shadow: 0 20px 50px -20px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.03);
+    margin-bottom: 18px;
+  }
+  .count-row{ display:flex; align-items:baseline; justify-content:center; gap:14px; font-family:'Oswald', sans-serif; }
+  #count{
+    font-size: clamp(56px, 14vw, 96px); font-weight: 700; color: var(--amber);
+    text-shadow: 0 0 26px rgba(232,169,58,0.35); line-height: 1; min-width: 3ch; text-align:right;
+    font-variant-numeric: tabular-nums; transition: text-shadow 0.25s ease;
+  }
+  #count.pulse{ text-shadow: 0 0 40px rgba(79,182,139,0.75); }
+  .of{ font-size: clamp(22px, 5vw, 34px); color: var(--chalk-dim); font-weight:500; }
+
+  .track{ height: 10px; border-radius: 999px; background: rgba(0,0,0,0.35); margin: 14px 4px 6px; overflow:hidden; border: 1px solid var(--line); }
+  .track-fill{ height: 100%; width:0%; border-radius:999px; background: linear-gradient(90deg, var(--hit), var(--amber)); transition: width 0.35s ease; }
+  .subline{ display:flex; justify-content:space-between; font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--chalk-dim); padding: 0 4px; }
+  .subline button{ background:none; border:none; color: var(--chalk-dim); font-family:inherit; font-size:11px; text-decoration: underline; cursor:pointer; padding:0; }
+  .subline button:hover{ color: var(--amber); }
+
+  .summary-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:12px; margin:18px 0; }
+  .summary-card{ background:rgba(0,0,0,0.18); border:1px solid var(--line); border-radius:12px; padding:13px; }
+  .summary-title{ font-family:'Oswald',sans-serif; color:var(--amber); font-size:14px; letter-spacing:.04em; text-transform:uppercase; margin-bottom:8px; }
+  .summary-items{ display:flex; flex-wrap:wrap; gap:6px; }
+  .summary-item{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--chalk); background:rgba(255,255,255,.05); border:1px solid var(--line); border-radius:999px; padding:4px 7px; }
+  .summary-item b{ color:var(--amber); margin-left:3px; }
+  .summary-empty{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--chalk-dim); }
+
+  .input-row{ display:flex; gap:8px; margin: 20px 0 6px; }
+  #name-input{
+    flex:1; background: rgba(0,0,0,0.25); border: 1px solid var(--line); color: var(--chalk);
+    font-family:'Inter', sans-serif; font-size: 16px; padding: 13px 14px; border-radius: 10px; outline:none;
+  }
+  #name-input:focus{ border-color: var(--amber); }
+  #name-input::placeholder{ color: var(--chalk-dim); }
+  #add-btn{
+    background: var(--amber); color: #1b1200; border:none; border-radius: 10px;
+    font-family:'Oswald', sans-serif; font-weight:600; font-size:15px; padding: 0 22px;
+    cursor:pointer; letter-spacing:0.02em; transition: background 0.15s ease, transform 0.1s ease;
+  }
+  #add-btn:hover{ background:#f2b850; }
+  #add-btn:active{ transform: scale(0.97); }
+  #add-btn:disabled{ background: var(--amber-dim); cursor: progress; }
+
+  .status{ min-height: 22px; font-family:'IBM Plex Mono', monospace; font-size: 12.5px; padding: 2px 2px 14px; display:flex; align-items:center; gap:8px; }
+  .status.ok{ color: var(--hit); } .status.bad{ color: var(--miss); } .status.wait{ color: var(--chalk-dim); }
+
+  .override-row{
+    display:flex; gap:8px; align-items:center; flex-wrap:wrap;
+    background: rgba(193,68,58,0.08); border: 1px solid rgba(193,68,58,0.3);
+    border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; font-size: 13px;
+  }
+  .override-row input[type=text]{
+    font-family:'IBM Plex Mono', monospace; font-size: 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(0,0,0,0.2); color: var(--chalk); padding: 5px 8px; width: 140px;
+  }
+  .override-row button{
+    font-family:'IBM Plex Mono', monospace; font-size: 12px; border-radius: 6px; border: 1px solid var(--line);
+    background: rgba(255,255,255,0.05); color: var(--chalk); padding: 5px 10px; cursor:pointer;
+  }
+  .override-row button.accept{ border-color: var(--hit); color: var(--hit); }
+  .override-row button.accept:hover{ background: rgba(79,182,139,0.12); }
+  .override-row button.skip:hover{ background: rgba(255,255,255,0.1); }
+
+  .list-panel{ background: rgba(0,0,0,0.18); border: 1px solid var(--line); border-radius: 12px; max-height: 460px; overflow-y: auto; }
+  .list-empty{ padding: 30px 16px; text-align:center; color: var(--chalk-dim); font-size: 13.5px; font-family:'IBM Plex Mono', monospace; }
+
+  .sport-header{
+    position: sticky; top:0; z-index:1;
+    display:flex; justify-content:space-between; align-items:center;
+    background: rgba(22,58,44,0.96); backdrop-filter: blur(2px);
+    font-family:'Oswald', sans-serif; font-weight:600; font-size: 13px; letter-spacing:0.03em;
+    color: var(--amber); text-transform: uppercase; padding: 8px 14px; border-bottom: 1px solid var(--line); border-top: 1px solid var(--line);
+  }
+  .sport-count{ font-family:'IBM Plex Mono', monospace; color: var(--chalk-dim); font-weight:400; text-transform:none; }
+
+  .entry{ display:flex; align-items:flex-start; gap:10px; padding: 9px 14px; border-bottom: 1px solid var(--line); animation: slidein 0.25s ease; }
+  @keyframes slidein{ from{ opacity:0; transform: translateY(-6px);} to{opacity:1; transform:none;} }
+  .entry .body{ flex:1; min-width:0; }
+  .entry .name{ font-weight:600; font-size: 14.5px; }
+  .country-code{
+    font-family:'IBM Plex Mono', monospace; font-size: 10.5px; font-weight:600;
+    color: var(--amber); background: rgba(232,169,58,0.12); border: 1px solid rgba(232,169,58,0.3);
+    border-radius: 4px; padding: 1px 5px; letter-spacing: 0.03em; vertical-align: middle;
+  }
+  .entry .desc{ font-family:'IBM Plex Mono', monospace; font-size: 11.5px; color: var(--chalk-dim); margin-top: 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge{ font-family:'IBM Plex Mono', monospace; font-size: 10px; letter-spacing:0.04em; padding: 3px 7px; border-radius: 999px; white-space:nowrap; margin-top:1px; }
+  .badge.auto{ background: rgba(79,182,139,0.15); color: var(--hit); border:1px solid rgba(79,182,139,0.35); }
+
+  .footer-row{ display:flex; justify-content:space-between; align-items:center; margin-top: 14px; flex-wrap: wrap; gap: 10px; }
+  .footer-row a, .footer-row button{
+    font-family:'IBM Plex Mono', monospace; font-size: 12px; color: var(--chalk-dim);
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line); border-radius: 8px;
+    padding: 7px 12px; cursor:pointer; text-decoration:none; display:inline-block;
+  }
+  .footer-row a:hover, .footer-row button:hover{ color: var(--chalk); border-color: var(--chalk-dim); }
+
+  .info{ font-family:'IBM Plex Mono', monospace; font-size: 11px; color: var(--chalk-dim); text-align:center; margin-top: 22px; line-height: 1.6; opacity: 0.85; }
+  .info b{ color: var(--chalk); }
+
+  ::-webkit-scrollbar{ width: 8px; }
+  ::-webkit-scrollbar-thumb{ background: rgba(241,237,228,0.15); border-radius: 8px; }
+  @media (max-width:560px){ .summary-grid{ grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-row">
+    <span class="conn-dot" id="conn-dot"></span>
+    <div class="eyebrow" id="conn-label">connecting…</div>
+  </div>
+  <h1>Name <span id="target-title">3000</span> Athletes</h1>
+
+  <div class="board">
+    <div class="count-row">
+      <span id="count">0</span>
+      <span class="of">/ <span id="target-display">3000</span></span>
+    </div>
+    <div class="track"><div class="track-fill" id="track-fill"></div></div>
+    <div class="subline">
+      <span id="stats-line">0 verified · 0 duplicates blocked</span>
+      <button id="edit-target">change target</button>
+    </div>
+  </div>
+
+  <div class="summary-grid" aria-label="Live athlete summaries">
+    <section class="summary-card">
+      <div class="summary-title">By sport</div>
+      <div class="summary-items" id="sport-summary"></div>
+    </section>
+    <section class="summary-card">
+      <div class="summary-title">By country</div>
+      <div class="summary-items" id="country-summary"></div>
+    </section>
+  </div>
+
+  <div class="input-row">
+    <input id="name-input" type="text" placeholder="Type an athlete's name and press Enter…" autocomplete="off">
+    <button id="add-btn">Add</button>
+  </div>
+  <div class="status" id="status"></div>
+
+  <div class="list-panel" id="list-panel">
+    <div class="list-empty">No athletes yet. First name goes here.</div>
+  </div>
+
+  <div class="footer-row">
+    <span style="font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--chalk-dim);">Shared live with everyone on this page</span>
+    <div style="display:flex; gap:8px;">
+      <a href="/api/export.csv" id="export-link">Export list (.csv)</a>
+      <button id="reset-btn">Reset session</button>
+    </div>
+  </div>
+
+  <div class="info">
+    Every name is checked against <b>Wikidata</b> before it is accepted. It resolves a sport<br>
+    and country code from citizenship (IOC where available, otherwise ISO 3166-1 alpha-3).
+  </div>
+</div>
+
+<script type="module">
+import { buildSummary } from '/summaries.js';
+(function(){
+  let state = { target: 3000, entries: [], dupBlocked: 0 };
+
+  const els = {
+    input: document.getElementById('name-input'),
+    addBtn: document.getElementById('add-btn'),
+    status: document.getElementById('status'),
+    listPanel: document.getElementById('list-panel'),
+    sportSummary: document.getElementById('sport-summary'),
+    countrySummary: document.getElementById('country-summary'),
+    count: document.getElementById('count'),
+    targetDisplay: document.getElementById('target-display'),
+    targetTitle: document.getElementById('target-title'),
+    trackFill: document.getElementById('track-fill'),
+    statsLine: document.getElementById('stats-line'),
+    editTarget: document.getElementById('edit-target'),
+    resetBtn: document.getElementById('reset-btn'),
+    connDot: document.getElementById('conn-dot'),
+    connLabel: document.getElementById('conn-label'),
+  };
+
+  function escapeHtml(s){
+    return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function setStatus(text, kind){
+    els.status.textContent = text || '';
+    els.status.className = 'status' + (kind ? (' '+kind) : '');
+  }
+
+  function pulseCount(){
+    els.count.classList.add('pulse');
+    setTimeout(()=> els.count.classList.remove('pulse'), 350);
+  }
+
+  function render(){
+    els.count.textContent = state.entries.length;
+    els.targetDisplay.textContent = state.target;
+    els.targetTitle.textContent = state.target;
+    const pct = Math.min(100, (state.entries.length / state.target) * 100);
+    els.trackFill.style.width = pct + '%';
+    els.statsLine.textContent = `${state.entries.length} verified · ${state.dupBlocked} duplicates blocked`;
+    renderSummary(els.sportSummary, buildSummary(state.entries, 'sport', 'Other'));
+    renderSummary(els.countrySummary, buildSummary(state.entries, 'countryCode', 'Unknown'));
+
+    if (!state.entries.length){
+      els.listPanel.innerHTML = '<div class="list-empty">No athletes yet. First name goes here.</div>';
+      return;
+    }
+
+    // Group by sport
+    const groups = {};
+    state.entries.forEach(e => {
+      const key = e.sport || 'Unspecified';
+      (groups[key] = groups[key] || []).push(e);
+    });
+    const sportNames = Object.keys(groups).sort((a,b) => {
+      if (a === 'Unspecified') return 1;
+      if (b === 'Unspecified') return -1;
+      return a.localeCompare(b);
+    });
+
+    els.listPanel.innerHTML = '';
+    sportNames.forEach(sport => {
+      const items = groups[sport].slice().sort((a,b) => b.ts - a.ts);
+      const section = document.createElement('div');
+      section.innerHTML = `<div class="sport-header"><span>${escapeHtml(sport)}</span><span class="sport-count">${items.length}</span></div>`;
+      items.forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'entry';
+        row.innerHTML = `
+          <div class="body">
+            <div class="name">${escapeHtml(e.display)}${e.countryCode ? ` <span class="country-code">${escapeHtml(e.countryCode)}</span>` : ''}</div>
+            <div class="desc">${escapeHtml(e.desc || '')}</div>
+          </div>
+          <div class="badge auto">verified</div>
+        `;
+        section.appendChild(row);
+      });
+      els.listPanel.appendChild(section);
+    });
+  }
+
+  function renderSummary(element, items){
+    element.innerHTML = items.length
+      ? items.map(({label, count}) => `<span class="summary-item">${escapeHtml(label)} <b>${count}</b></span>`).join('')
+      : '<span class="summary-empty">Waiting for the first verified athlete.</span>';
+  }
+
+  function applyState(payload, isNewEntry){
+    state = payload;
+    render();
+    if (isNewEntry) pulseCount();
+  }
+
+  // --- WebSocket: live sync across everyone connected ---
+  let ws;
+  function connectWS(){
+    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws.onopen = () => { els.connDot.classList.add('live'); els.connLabel.textContent = 'live'; };
+    ws.onclose = () => {
+      els.connDot.classList.remove('live'); els.connLabel.textContent = 'reconnecting…';
+      setTimeout(connectWS, 1500);
+    };
+    ws.onerror = () => ws.close();
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'state'){
+        const grew = msg.payload.entries.length > state.entries.length;
+        applyState(msg.payload, grew);
+      }
+    };
+  }
+  connectWS();
+
+  // --- Adding athletes ---
+  function resetInput(){ els.input.value = ''; els.input.focus(); }
+
+  async function handleAdd(){
+    const raw = els.input.value.trim();
+    if (!raw) return;
+    els.addBtn.disabled = true;
+    setStatus('Checking Wikidata…', 'wait');
+
+    try{
+      const res = await fetch('/api/add', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ name: raw })
+      });
+      const data = await res.json();
+
+      if (data.status === 'duplicate'){
+        setStatus(`Already on the list (added earlier as "${data.existing}").`, 'bad');
+        resetInput();
+      } else if (data.status === 'verified'){
+        const countryPart = data.entry.countryCode ? ` [${data.entry.countryCode}]` : '';
+        setStatus(`Verified: ${data.entry.sport}${countryPart}${data.entry.desc ? ' — ' + data.entry.desc : ''}.`, 'ok');
+        resetInput();
+      } else if (data.status === 'unverified'){
+        setStatus(`Not accepted: "${raw}" was not verified as an athlete.`, 'bad');
+      } else {
+        setStatus('Wikidata could not be reached. Please try again.', 'bad');
+      }
+    } catch(err){
+      setStatus('Could not reach the server.', 'bad');
+    } finally {
+      els.addBtn.disabled = false;
+    }
+  }
+
+  els.addBtn.addEventListener('click', handleAdd);
+  els.input.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAdd(); });
+
+  els.editTarget.addEventListener('click', async () => {
+    const val = prompt('New target count:', state.target);
+    const n = parseInt(val, 10);
+    if (n && n > 0){
+      await fetch('/api/target', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ target: n }) });
+    }
+  });
+
+  els.resetBtn.addEventListener('click', async () => {
+    if (confirm('Clear the whole shared list for everyone? This cannot be undone.')){
+      await fetch('/api/reset', { method:'POST' });
+      setStatus('Session reset.', 'wait');
+    }
+  });
+
+  // Initial state fetch (in case the WebSocket message hasn't arrived yet)
+  fetch('/api/state').then(r => r.json()).then(payload => applyState(payload, false));
+})();
+</script>
+</body>
+</html>
