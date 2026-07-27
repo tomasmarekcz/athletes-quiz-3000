@@ -62,7 +62,15 @@ const SPORT_WORDS = {
   'table tennis': 'Table tennis', 'mixed martial artist': 'MMA', 'karateka': 'Karate',
   'taekwondo': 'Taekwondo', 'sumo': 'Sumo', 'darts player': 'Darts', 'snooker player': 'Snooker',
   'pool player': 'Pool', 'esports': 'Esports', 'athlete': 'Other', 'sportsperson': 'Other',
-  'sportsman': 'Other', 'sportswoman': 'Other', 'olympic competitor': 'Other'
+  'sportsman': 'Other', 'sportswoman': 'Other', 'olympic competitor': 'Other',
+  'shooter': 'Shooting', 'shooting': 'Shooting', 'pentathlete': 'Modern pentathlon',
+  'modern pentathlon': 'Modern pentathlon', 'luger': 'Luge', 'luge': 'Luge',
+  'skeleton racer': 'Skeleton', 'speed skater': 'Skating', 'figure skater': 'Skating',
+  'beach volleyball': 'Volleyball', 'futsal': 'Football (soccer)', 'lacrosse': 'Lacrosse',
+  'squash': 'Squash', 'powerlifter': 'Weightlifting', 'powerlifting': 'Weightlifting',
+  'para-athlete': 'Other', 'paralympian': 'Other', 'chess player': 'Chess',
+  'field hockey': 'Field hockey', 'hockey player': 'Ice hockey', 'diver': 'Diving',
+  'diving': 'Diving', 'orienteer': 'Orienteering', 'darts': 'Darts',
 };
 
 function guessSportFromDescription(desc) {
@@ -77,14 +85,20 @@ function guessSportFromDescription(desc) {
 const sportLabelCache = new Map(); // Wikidata Q-id -> readable sport name
 const countryCodeCache = new Map(); // Wikidata Q-id (country) -> 3-letter code or null
 
-async function fetchJSON(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error('Wikidata request failed: ' + res.status);
-  return res.json();
+async function fetchJSON(url, retries = 1) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Wikidata request failed: ' + res.status);
+    return await res.json();
+  } catch (err) {
+    if (retries <= 0) throw err;
+    await new Promise((r) => setTimeout(r, 300));
+    return fetchJSON(url, retries - 1);
+  }
 }
 
 async function wikidataSearch(name) {
-  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=en&format=json&origin=*&type=item&limit=5`;
+  const url = `https://www.wikidata.org/w/api.php?action=wbsearchentities&search=${encodeURIComponent(name)}&language=en&format=json&origin=*&type=item&limit=10`;
   const data = await fetchJSON(url);
   return data.search || [];
 }
@@ -288,6 +302,7 @@ app.get('/api/export.csv', (req, res) => {
 
 async function start() {
   await store.init();
+  state = await store.getState();
   server.listen(PORT, () => {
     console.log(`Athlete quiz server running at http://localhost:${PORT}`);
   });

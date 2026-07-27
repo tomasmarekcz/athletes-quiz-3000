@@ -43,7 +43,7 @@ export function createStore({ dataFile, databaseUrl = process.env.DATABASE_URL }
       }
     },
 
-    async getState() {
+    getState() {
       return clone(state);
     },
 
